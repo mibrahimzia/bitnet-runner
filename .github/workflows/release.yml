@@ -114,7 +114,7 @@ jobs:
         if: matrix.os == 'macos-latest'
         run: |
           VERSION="${{ needs.prepare.outputs.version }}"
-          wails build -platform darwin/universal -o "BitNet Runner.app" -ldflags "-s -w -X main.Version=${VERSION}"
+          wails build -platform darwin/universal -ldflags "-s -w -X main.Version=${VERSION}"
           mkdir -p release-assets
           APP_BUNDLE=$(find build/bin -maxdepth 1 -name "*.app" | head -n 1)
           if [ -z "$APP_BUNDLE" ]; then
