@@ -1,0 +1,9 @@
+{
+  "id": "microsoft/bitnet-b1.58-2B-4T-gguf",
+  "name": "BitNet b1.58 2B 4T",
+  "filename": "bitnet-b1.58-2B-4T.gguf",
+  "repo_url": "https://huggingface.co/microsoft/bitnet-b1.58-2B-4T-gguf",
+  "download_url": "https://huggingface.co/microsoft/bitnet-b1.58-2B-4T-gguf/resolve/main/ggml-model-i2_s.gguf?download=true",
+  "default": true,
+  "description": "Official Microsoft BitNet b1.58 2B4T ternary quantized GGUF model"
+}

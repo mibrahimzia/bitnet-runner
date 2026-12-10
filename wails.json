@@ -1,0 +1,21 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "BitNet Runner",
+  "outputfilename": "bitnet-runner",
+  "frontend:dir": "ui/frontend",
+  "frontend:install": "npm install",
+  "frontend:build": "npm run build",
+  "frontend:dev:watcher": "npm run dev",
+  "frontend:dev:serverUrl": "auto",
+  "wailsjsdir": "./ui/frontend/src/wailsjs",
+  "author": {
+    "name": "mibrahimzia"
+  },
+  "info": {
+    "companyName": "mibrahimzia",
+    "productName": "BitNet Runner",
+    "productVersion": "0.1.1",
+    "copyright": "MIT License",
+    "comments": "Lightweight desktop app for offline BitNet model inference"
+  }
+}

@@ -20,7 +20,7 @@ node_modules/
 
 # Wails
 /ui/build/
-wails.json
+build/bin/
 
 # User Data (Development)
 .bitnet_runner/

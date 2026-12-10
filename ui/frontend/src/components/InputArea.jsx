@@ -5,6 +5,7 @@ import { EventsOn } from '../wailsjs/runtime/runtime';
 
 export default function InputArea() {
   const [input, setInput] = useState('');
+  const [error, setError] = useState(null);
   const { 
     addMessage, 
     selectedModel, 
@@ -20,7 +21,7 @@ export default function InputArea() {
     const cancelToken = EventsOn("chat_token", (token) => updateLastMessage(token));
     const cancelDone = EventsOn("chat_done", () => setGenerating(false));
     const cancelError = EventsOn("chat_error", (err) => {
-        alert(err); 
+        setError(String(err));
         setGenerating(false);
     });
 
@@ -30,11 +31,12 @@ export default function InputArea() {
         cancelDone();
         cancelError();
     };
-  }, []);
+  }, [updateLastMessage, setGenerating]);
 
   const handleSend = async () => {
     if (!input.trim() || !selectedModel || isGenerating) return;
 
+    setError(null);
     const prompt = input;
     setInput('');
     
@@ -46,8 +48,6 @@ export default function InputArea() {
     setGenerating(true);
 
     // 3. Call Go Backend with ALL 7 ARGUMENTS
-    console.log("Sending config:", config); // Debug log
-    
     try {
       await StartChat(
         prompt, 
@@ -60,6 +60,7 @@ export default function InputArea() {
       );
     } catch (e) {
       console.error("Failed to start chat:", e);
+      setError("Failed to start chat.");
       setGenerating(false);
     }
   };
@@ -71,6 +72,12 @@ export default function InputArea() {
 
   return (
     <div className="p-4 bg-surface border-t border-gray-700">
+      {error && (
+        <div className="max-w-4xl mx-auto mb-2 px-3 py-2 rounded bg-red-900/40 border border-red-700 text-red-200 text-xs flex justify-between items-center">
+          <span>{error}</span>
+          <button onClick={() => setError(null)} className="text-red-300 hover:text-white ml-2">✕</button>
+        </div>
+      )}
       <div className="flex gap-2 max-w-4xl mx-auto">
         <input
           type="text"
