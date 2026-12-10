@@ -15,8 +15,7 @@ func GetHomeDir() (string, error) {
 	return os.UserHomeDir()
 }
 
-// GetAppDataDir returns the main application data directory
-// Windows: C:\Users\Name\.bitnet_runner
+// GetAppDataDir returns the main application data directory (~/.bitnet-runner)
 func GetAppDataDir() (string, error) {
 	home, err := GetHomeDir()
 	if err != nil {
@@ -31,7 +30,6 @@ func GetRuntimeDir() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// We store the engine in a specific "bin" folder inside our app directory
 	return filepath.Join(appDir, "bin", runtime.GOOS), nil
 }
 

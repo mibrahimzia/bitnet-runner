@@ -19,10 +19,8 @@ func (m *Manager) List() ([]ModelInfo, error) {
 }
 
 func (m *Manager) Download(url string, name string) (<-chan DownloadStatus, error) {
-	// Create a channel for updates
 	ch := make(chan DownloadStatus, 100)
 
-	// Run download in background
 	go func() {
 		defer close(ch)
 		_, err := DownloadModel(url, name, ch)

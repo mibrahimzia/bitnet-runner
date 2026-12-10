@@ -3,20 +3,21 @@ package main
 import (
 	"embed"
 
+	"github.com/mibrahimzia/bitnet-runner/ui/backend"
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/mibrahimzia/bitnet-runner/ui/backend"
 )
+
+// Version is injected at build time via -ldflags "-X main.Version=..."
+var Version = "0.1.1"
 
 //go:embed all:ui/frontend/dist
 var assets embed.FS
 
 func main() {
-	// Create an instance of the app structure
-	app := backend.NewApp()
+	app := backend.NewApp(Version)
 
-	// Create application with options
 	err := wails.Run(&options.App{
 		Title:  "BitNet Runner",
 		Width:  1024,

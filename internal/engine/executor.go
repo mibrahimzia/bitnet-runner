@@ -3,14 +3,13 @@ package engine
 import (
 	"bufio"
 	"bytes"
-	"context" // Added context
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"os/exec"
 	"strings"
 	"sync"
-	"syscall" 
 	"time"
 )
 
@@ -36,8 +35,7 @@ type Executor struct {
 	running     bool
 	activeModel string
 	serverPort  string
-	
-	// Context for the active chat request
+
 	cancelRequest context.CancelFunc
 }
 
@@ -53,6 +51,10 @@ func (e *Executor) LoadModel(modelPath string) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
+	if e.binPath == "" {
+		return fmt.Errorf("engine binary path is not configured")
+	}
+
 	if e.running && e.activeModel == modelPath {
 		return nil // Already loaded
 	}
@@ -62,47 +64,54 @@ func (e *Executor) LoadModel(modelPath string) error {
 
 func (e *Executor) StartInference(config InferenceConfig) (<-chan string, error) {
 	e.mu.Lock()
-	// Auto-load if not ready
+	if e.binPath == "" {
+		e.mu.Unlock()
+		return nil, fmt.Errorf("engine binary path is not configured")
+	}
+
 	if !e.running || e.activeModel != config.ModelPath {
 		if err := e.restartServerLocked(config.ModelPath); err != nil {
 			e.mu.Unlock()
 			return nil, err
 		}
 	}
-	
-	// Cancel any previous request just in case
+
 	if e.cancelRequest != nil {
 		e.cancelRequest()
 	}
-	
-	// Create new cancellable context for this specific request
+
 	ctx, cancel := context.WithCancel(context.Background())
 	e.cancelRequest = cancel
+	serverPort := e.serverPort
 	e.mu.Unlock()
 
-	// Use the simpler template from your working config
+	repeatPenalty := config.RepeatPenalty
+	if repeatPenalty <= 0 {
+		repeatPenalty = 1.1
+	}
+
 	fullPrompt := fmt.Sprintf("System: %sUser: %s<|eot_id|>Assistant:", config.SystemPrompt, config.Prompt)
 
-
-
-	
 	reqBody := ServerRequest{
 		Prompt:        fullPrompt,
 		NPredict:      config.MaxTokens,
 		Temperature:   config.Temperature,
 		TopP:          config.TopP,
 		TopK:          config.TopK,
-		RepeatPenalty: config.RepeatPenalty,
+		RepeatPenalty: repeatPenalty,
 		Stream:        true,
 	}
 
-	jsonData, _ := json.Marshal(reqBody)
+	jsonData, err := json.Marshal(reqBody)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
 
-	url := fmt.Sprintf("http://127.0.0.1:%s/completion", e.serverPort)
-	
-	// Create request with Context
+	url := fmt.Sprintf("http://127.0.0.1:%s/completion", serverPort)
 	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonData))
 	if err != nil {
+		cancel()
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
@@ -110,6 +119,7 @@ func (e *Executor) StartInference(config InferenceConfig) (<-chan string, error)
 	client := &http.Client{}
 	resp, err := client.Do(req)
 	if err != nil {
+		cancel()
 		return nil, fmt.Errorf("connection failed: %w", err)
 	}
 
@@ -118,8 +128,10 @@ func (e *Executor) StartInference(config InferenceConfig) (<-chan string, error)
 	go func() {
 		defer close(outputChan)
 		defer resp.Body.Close()
+		defer cancel()
 
 		scanner := bufio.NewScanner(resp.Body)
+		scanner.Buffer(make([]byte, 64*1024), 1024*1024)
 		for scanner.Scan() {
 			line := scanner.Text()
 			if strings.HasPrefix(line, "data: ") {
@@ -141,27 +153,28 @@ func (e *Executor) StartInference(config InferenceConfig) (<-chan string, error)
 	return outputChan, nil
 }
 
-// Stop cancels the CURRENT GENERATION but keeps the server running
+// Stop cancels the current generation but keeps the server running
 func (e *Executor) Stop() error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	
+
 	if e.cancelRequest != nil {
-		e.cancelRequest() // This cuts the HTTP connection
+		e.cancelRequest()
 		e.cancelRequest = nil
 	}
 	return nil
 }
 
-// Shutdown actually kills the server process (used when closing app)
+// Shutdown kills the server process when closing the app
 func (e *Executor) Shutdown() error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	
+
 	if e.cancelRequest != nil {
 		e.cancelRequest()
+		e.cancelRequest = nil
 	}
-	
+
 	if e.cmd != nil && e.cmd.Process != nil {
 		e.running = false
 		return e.cmd.Process.Kill()
@@ -172,7 +185,7 @@ func (e *Executor) Shutdown() error {
 func (e *Executor) restartServerLocked(modelPath string) error {
 	if e.cmd != nil && e.cmd.Process != nil {
 		_ = e.cmd.Process.Kill()
-		e.cmd.Wait()
+		_ = e.cmd.Wait()
 	}
 
 	args := []string{
@@ -182,34 +195,30 @@ func (e *Executor) restartServerLocked(modelPath string) error {
 		"--host", "127.0.0.1",
 	}
 
-	// fmt.Printf("DEBUG: Starting Server: %s %v\n", e.binPath, args) // Comment out debug log for production
 	cmd := exec.Command(e.binPath, args...)
-	
-	// --- THIS HIDES THE BLACK WINDOW ---
-	cmd.SysProcAttr = &syscall.SysProcAttr{
-		HideWindow: true,
-		CreationFlags: 0x08000000, // CREATE_NO_WINDOW
-	}
-	// -----------------------------------
-	
+	configureHiddenProcess(cmd)
+
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("failed to start server: %w", err)
 	}
-    // ... rest of function stays the same
 
 	e.cmd = cmd
 	e.running = true
 	e.activeModel = modelPath
 
-	// Wait for server health
-	fmt.Println("DEBUG: Waiting for model to load...")
-	for i := 0; i < 30; i++ { 
+	healthClient := &http.Client{Timeout: 1 * time.Second}
+	healthURL := fmt.Sprintf("http://127.0.0.1:%s/health", e.serverPort)
+
+	for i := 0; i < 30; i++ {
 		time.Sleep(500 * time.Millisecond)
-		_, err := http.Get(fmt.Sprintf("http://127.0.0.1:%s/health", e.serverPort))
+		resp, err := healthClient.Get(healthURL)
 		if err == nil {
-			fmt.Println("DEBUG: Model Loaded!")
-			return nil
+			resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				return nil
+			}
 		}
 	}
-	return nil
+
+	return fmt.Errorf("timed out waiting for model server health on port %s", e.serverPort)
 }

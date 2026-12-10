@@ -8,7 +8,7 @@ import { Copy, Check } from 'lucide-react'; // Icons
 import 'katex/dist/katex.min.css'; // Math CSS
 
 // Custom Code Block Component with Copy Button
-const CodeBlock = ({ node, inline, className, children, ...props }) => {
+const CodeBlock = ({ inline, className, children }) => {
   const [isCopied, setIsCopied] = useState(false);
   const codeContent = String(children).replace(/\n$/, '');
 
@@ -21,7 +21,7 @@ const CodeBlock = ({ node, inline, className, children, ...props }) => {
   // Inline code (single backtick) - No copy button
   if (inline) {
     return (
-      <code className="bg-black/30 px-1 rounded text-primary font-mono text-sm" {...props}>
+      <code className="bg-black/30 px-1 rounded text-primary font-mono text-sm">
         {children}
       </code>
     );
@@ -56,7 +56,7 @@ const CodeBlock = ({ node, inline, className, children, ...props }) => {
       
       {/* The Code */}
       <div className="p-4 overflow-x-auto">
-        <code className={`!bg-transparent !p-0 font-mono text-sm ${className}`} {...props}>
+        <code className={`!bg-transparent !p-0 font-mono text-sm ${className || ''}`}>
           {children}
         </code>
       </div>

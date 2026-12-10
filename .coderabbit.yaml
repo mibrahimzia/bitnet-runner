@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "main"
+  path_instructions:
+    - path: "**/*.go"
+      instructions: "Review Go code for cross-platform safety (Windows, Linux, macOS build tags), nil-pointer guards, proper resource cleanup (Close/Wait), and safe file/URL handling."
+    - path: "internal/updater/**"
+      instructions: "Verify strict HTTPS URL validation, path traversal checks, atomic binary replacement, and preservation of user data in ~/.bitnet-runner."
+    - path: "ui/frontend/**"
+      instructions: "Verify React hooks cleanup for Wails EventsOn listeners, non-blocking error states (no window.alert), and clean Tailwind dark theme consistency."
+    - path: ".github/workflows/**"
+      instructions: "Verify CI/CD matrix correctness, Wails build tags (webkit2_41 on Ubuntu 24), checksum generation, and GitHub Release permissions."
+
+chat:
+  auto_reply: true

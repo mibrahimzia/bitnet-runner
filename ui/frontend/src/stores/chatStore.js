@@ -36,9 +36,10 @@ export const useChatStore = create((set) => ({
 
   updateLastMessage: (content) => set((state) => {
     const newMessages = [...state.messages];
-    const lastMsg = newMessages[newMessages.length - 1];
+    const lastIndex = newMessages.length - 1;
+    const lastMsg = newMessages[lastIndex];
     if (lastMsg && lastMsg.role === 'assistant') {
-      lastMsg.content += content;
+      newMessages[lastIndex] = { ...lastMsg, content: lastMsg.content + content };
       return { messages: newMessages };
     }
     return state;

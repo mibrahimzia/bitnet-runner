@@ -3,6 +3,7 @@ import ModelSelector from './components/ModelSelector';
 import ConfigPanel from './components/ConfigPanel'; // <--- IMPORT
 import Chat from './components/Chat';
 import InputArea from './components/InputArea';
+import UpdateBanner from './components/UpdateBanner';
 
 function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -41,6 +42,8 @@ function App() {
                 </ul>
             </div>
         </div>
+
+        <UpdateBanner />
       </div>
 
       {/* Main Chat Area */}
