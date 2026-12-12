@@ -76,3 +76,5 @@ BitNet itself is an experimental architecture with potential for efficient infer
 ---
 
 <img width="2313" height="1235" alt="bitnet_graph" src="https://github.com/user-attachments/assets/78f94017-3bae-4bf3-8a38-579bdc5d94df" />
+
+Source: Microsoft's Bitnet Repository[https://github.com/microsoft/bitnet]
